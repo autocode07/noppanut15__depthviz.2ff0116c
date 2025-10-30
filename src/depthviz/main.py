@@ -35,6 +35,67 @@ class DepthvizApplication:
     Class to handle the depthviz command line interface.
     """
 
+    def main(self) -> int:
+        """
+        Main function for the depthviz command line interface.
+        """
+        if len(sys.argv) == 1:
+            self.parser.print_help(sys.stderr)
+            return 1
+
+        args = self.parser.parse_args(sys.argv[1:])
+
+        print(BANNER)
+
+        # Check if the user input is valid before analyzing the dive log
+        # This is to avoid long processing times for invalid input
+        if not self.is_user_input_valid(args):
+            return 1
+
+        divelog_parser: DiveLogParser
+        if args.source == "apnealizer":
+            divelog_parser = ApnealizerCsvParser()
+        elif args.source == "shearwater":
+            divelog_parser = ShearwaterXmlParser()
+        elif args.source == "garmin":
+            divelog_parser = GarminFitParser()
+        elif args.source == "suunto":
+            divelog_parser = SuuntoFitParser()
+        elif args.source == "manual":
+            divelog_parser = ManualCsvParser()
+        else:
+            print(f"Source {args.source} not supported.")
+            return 1
+
+        try:
+            divelog_parser.parse(file_path=args.input)
+        except DiveLogParserError as e:
+            print(e)
+            return 1
+
+        return self.create_video(
+            divelog_parser=divelog_parser,
+            output_path=args.output,
+            decimal_places=args.decimal_places,
+            no_minus=args.no_minus,
+            font=args.font,
+            bg_color=args.bg_color,
+        )
+
+    def is_user_input_valid(self, args: argparse.Namespace) -> bool:
+        """
+        Check if the user input is valid.
+        """
+        if args.decimal_places not in [0, 1, 2]:
+            print("Invalid value for decimal places. Valid values: 0, 1, 2.")
+            return False
+
+        if args.output[-4:] != ".mp4":
+            print("Invalid output file extension. Please provide a .mp4 file.")
+            return False
+
+        return True
+
     def __init__(self) -> None:
         self.parser = argparse.ArgumentParser(
             prog="depthviz",
@@ -119,67 +180,6 @@ class DepthvizApplication:
 
         print(f"Video successfully created: {output_path}")
         return 0
-
-    def is_user_input_valid(self, args: argparse.Namespace) -> bool:
-        """
-        Check if the user input is valid.
-        """
-        if args.decimal_places not in [0, 1, 2]:
-            print("Invalid value for decimal places. Valid values: 0, 1, 2.")
-            return False
-
-        if args.output[-4:] != ".mp4":
-            print("Invalid output file extension. Please provide a .mp4 file.")
-            return False
-
-        return True
-
-    def main(self) -> int:
-        """
-        Main function for the depthviz command line interface.
-        """
-        if len(sys.argv) == 1:
-            self.parser.print_help(sys.stderr)
-            return 1
-
-        args = self.parser.parse_args(sys.argv[1:])
-
-        print(BANNER)
-
-        # Check if the user input is valid before analyzing the dive log
-        # This is to avoid long processing times for invalid input
-        if not self.is_user_input_valid(args):
-            return 1
-
-        divelog_parser: DiveLogParser
-        if args.source == "apnealizer":
-            divelog_parser = ApnealizerCsvParser()
-        elif args.source == "shearwater":
-            divelog_parser = ShearwaterXmlParser()
-        elif args.source == "garmin":
-            divelog_parser = GarminFitParser()
-        elif args.source == "suunto":
-            divelog_parser = SuuntoFitParser()
-        elif args.source == "manual":
-            divelog_parser = ManualCsvParser()
-        else:
-            print(f"Source {args.source} not supported.")
-            return 1
-
-        try:
-            divelog_parser.parse(file_path=args.input)
-        except DiveLogParserError as e:
-            print(e)
-            return 1
-
-        return self.create_video(
-            divelog_parser=divelog_parser,
-            output_path=args.output,
-            decimal_places=args.decimal_places,
-            no_minus=args.no_minus,
-            font=args.font,
-            bg_color=args.bg_color,
-        )
 
 
 def run() -> int:
