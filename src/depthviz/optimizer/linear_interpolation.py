@@ -67,24 +67,6 @@ class LinearInterpolationDepth:
         # Generate a list of new time points for the interpolated depth data
         self.__new_times = [self.times[0] + (i / self.fps) for i in range(total_frames)]
 
-        # Interpolate the depth values at the new time points
-        for i, t in enumerate(self.__new_times):
-            # If the time point is the same as the original time point, use the original depth
-            if t == self.times[self.__current_pos]:
-                interpolated_depths.append(float(self.depths[self.__current_pos]))
-            elif t > self.times[self.__current_pos + 1]:
-                # If the time point is greater than the next original time point,
-                # move the pointer to the next point (of the original time)
-                self.__current_pos += 1
-                interpolated_depths.append(
-                    self.__linear_interpolation(t, self.__current_pos)
-                )
-            else:
-                # Otherwise, interpolate between the current and next original time point
-                interpolated_depths.append(
-                    self.__linear_interpolation(t, self.__current_pos)
-                )
-
         # If the total time is less than 1 second, double the length of the interpolated depth
         if self.times[-1] - self.times[0] <= 1:
             expected_len = math.ceil(self.fps * (self.times[-1] - self.times[0])) * 2
