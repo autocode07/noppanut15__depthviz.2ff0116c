@@ -60,14 +60,6 @@ class ApnealizerCsvParser(DiveLogCsvParser):
                 f"Invalid CSV: File not found: {file_path}"
             ) from e
 
-    def get_time_data(self) -> list[float]:
-        """
-        Returns the time data parsed from the CSV file.
-        Returns:
-            The time data parsed from the CSV file.
-        """
-        return self.__time_data
-
     def get_depth_data(self) -> list[float]:
         """
         Returns the depth data parsed from the CSV file.
