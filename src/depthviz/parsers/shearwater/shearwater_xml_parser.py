@@ -121,23 +121,25 @@ class ShearwaterXmlParser(DiveLogXmlParser):
             DiveLogXmlFileContentUnreadableError: If the file content is unreadable.
         """
         try:
-            root = ET.parse(file_path, parser=ET.XMLParser(encoding="utf-8")).getroot()
-            if root.tag != "dive":
-                raise DiveLogXmlInvalidRootElementError(
-                    "Invalid XML: Target root not found"
-                )
-            dive_log = root.find("diveLog")
-            if dive_log is None:
-                raise DiveLogXmlInvalidElementError("Invalid XML: Dive log not found")
+            tree = ET.parse(file_path)
+            root = tree.getroot()
         except FileNotFoundError as e:
-            raise DiveLogFileNotFoundError(
-                f"Invalid XML: File not found: {file_path}"
-            ) from e
+            raise DiveLogFileNotFoundError(f"File not found: {file_path}") from e
         except ET.ParseError as e:
             raise DiveLogXmlFileContentUnreadableError(
-                "Invalid XML: File content unreadable"
+                f"Failed to parse XML file: {file_path}"
             ) from e
-        return dive_log
+        except Exception as e:
+            raise DiveLogXmlFileContentUnreadableError(
+                f"Failed to read XML file content: {file_path}"
+            ) from e
+    
+        if root.tag != "dive":
+            raise DiveLogXmlInvalidRootElementError(
+                f"Invalid XML: Root element must be 'dive', got '{root.tag}'"
+            )
+    
+        return root
 
     def __get_dive_log_records(self, dive_log: ET.Element) -> ET.Element:
         """
