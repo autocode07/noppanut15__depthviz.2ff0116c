@@ -39,6 +39,11 @@ class ManualCsvParser(DiveLogCsvParser):
                     # The row in the CSV file
                     excel_row = i + 2
                     if "Time" in row and "Depth" in row:
+                        raise DiveLogCsvInvalidHeaderError(
+                            "Invalid CSV: Invalid headers in CSV file, make sure "
+                            "there are 'Time' and 'Depth' columns in the CSV file"
+                        )
+                    else:
                         try:
                             time_value = float(row["Time"])
                             if time_value < 0:
@@ -63,11 +68,6 @@ class ManualCsvParser(DiveLogCsvParser):
                             raise InvalidDepthValueError(
                                 f"Invalid CSV: Invalid depth values at row {excel_row}"
                             ) from e
-                    else:
-                        raise DiveLogCsvInvalidHeaderError(
-                            "Invalid CSV: Invalid headers in CSV file, make sure "
-                            "there are 'Time' and 'Depth' columns in the CSV file"
-                        )
             if not self.__depth_data or not self.__time_data:
                 raise EmptyFileError("Invalid CSV: File is empty")
         except FileNotFoundError as e:
